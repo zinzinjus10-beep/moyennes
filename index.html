@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculateur de moyennes</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f5fd6">
+<style>
+:root{
+  --bg:#f3f6fb; --card:#ffffff; --ink:#14233b; --muted:#5b6b82; --line:#d5deeb;
+  --accent:#1f5fd6; --accent-ink:#ffffff; --bad:#c23b2e; --field:#f7f9fd;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1626; --card:#16213a; --ink:#e8eefb; --muted:#9db0cc; --line:#2a3a5c;
+    --accent:#6a9bff; --accent-ink:#0e1626; --bad:#ff8b7d; --field:#101a2f;
+    color-scheme:dark;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.45;padding-bottom:110px}
+main{max-width:560px;margin:0 auto;padding:20px 16px}
+h1{font-size:1.6rem;margin:0 0 6px;letter-spacing:-.01em}
+.intro{color:var(--muted);margin:0 0 16px;font-size:.98rem}
+.how{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:.93rem}
+.how summary{cursor:pointer;font-weight:600}
+.how ol{margin:10px 0 0;padding-left:20px}
+.how li{margin-bottom:4px}
+.subject{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.subject header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.subject h2{font-size:1.1rem;margin:0}
+.coef{font-size:.85rem;color:var(--muted);white-space:nowrap}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields .wide{grid-column:1 / -1}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tri input{padding:10px 8px;text-align:center}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+input{width:100%;font:inherit;font-size:1.05rem;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+input:focus-visible{outline:3px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+input.err{border-color:var(--bad)}
+.hint{font-size:.78rem;color:var(--muted);margin-top:3px}
+.result{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;gap:8px;font-size:.95rem}
+.result strong{font-size:1.05rem}
+.msg{color:var(--bad);font-size:.82rem;margin-top:6px}
+.actions{display:flex;gap:10px;margin-top:8px}
+button{font:inherit;font-weight:600;padding:11px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--accent);color:var(--accent-ink);padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar-in{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar small{display:block;opacity:.85;font-size:.8rem}
+.bar .big{font-size:1.7rem;font-weight:800;line-height:1.1}
+.bar .verdict{font-weight:700;text-align:right}
+#print{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#fiche{display:none;color:#000;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:8px}
+#fiche h1{text-align:center;font-size:1.5rem}
+#fiche table{width:100%;border-collapse:collapse;font-size:.85rem;margin:12px 0}
+#fiche th,#fiche td{border:1px solid #555;padding:5px 6px;text-align:center}
+#fiche td:first-child,#fiche th:first-child{text-align:left}
+#fiche thead th{background:#e8e8e8}
+#fiche tfoot td{font-weight:700}
+#fiche small,#fi-date{color:#333}
+#fi-res{font-size:1.1rem}
+@media print{
+  @page{margin:12mm}
+  html,body{background:#fff!important;padding:0!important}
+  main,.bar{display:none!important}
+  #fiche{display:block}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Calculateur de moyennes</h1>
+  <p class="intro">Entre tes notes, la moyenne se calcule toute seule.</p>
+
+  <details class="how">
+    <summary>Comment ça marche ?</summary>
+    <ol>
+      <li>Moyenne des interros = somme des notes ÷ nombre de notes saisies</li>
+      <li>Moyenne de classe = (moyenne des interros + devoir) ÷ 2</li>
+      <li>Moyenne de la matière = (moyenne de classe + composition) ÷ 2</li>
+      <li>On multiplie par le coefficient de la matière</li>
+      <li>Moyenne générale = total des points ÷ total des coefficients (23)</li>
+    </ol>
+  </details>
+
+  <div class="subject"><div class="fields">
+    <div class="wide"><label for="nom">Nom et prénom (pour la fiche)</label><input id="nom" autocomplete="name" placeholder="Ton nom"></div>
+    <div class="wide"><label for="classe">Classe et période</label><input id="classe" autocomplete="off" placeholder="ex : 1ère C, 1er semestre"></div>
+  </div></div>
+
+  <div id="list"></div>
+
+  <div class="actions"><button id="print" type="button">Imprimer la fiche</button><button id="reset" type="button">Tout effacer</button></div>
+</main>
+
+<section id="fiche" aria-hidden="true">
+  <h1>Fiche de notes</h1>
+  <p id="fi-id"></p>
+  <table>
+    <thead><tr><th>Matière</th><th>Coef</th><th>Interros</th><th>Moy. interros</th><th>Devoir</th><th>Compo.</th><th>Moy. matière /20</th><th>Points (× coef)</th></tr></thead>
+    <tbody id="fi-body"></tbody>
+    <tfoot id="fi-foot"></tfoot>
+  </table>
+  <p id="fi-res"></p>
+  <p id="fi-date"></p>
+</section>
+
+<div class="bar" aria-live="polite">
+  <div class="bar-in">
+    <div><small id="barLabel">Moyenne générale</small><span class="big" id="avg">—</span></div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+</div>
+
+<script>
+var MATIERES = [
+  {id:'maths', nom:'Maths', coef:6},
+  {id:'pct', nom:'PCT', coef:5},
+  {id:'fr', nom:'Français', coef:2},
+  {id:'en', nom:'Anglais', coef:2},
+  {id:'hg', nom:'Histoire-Géographie', coef:2},
+  {id:'svt', nom:'SVT', coef:2},
+  {id:'philo', nom:'Philosophie', coef:2},
+  {id:'sport', nom:'Sport', coef:1},
+  {id:'conduite', nom:'Conduite', coef:1}
+];
+var KEY = 'moyenne-v2';
+var RES = {};
+
+function lireNombre(txt){
+  var t = String(txt).trim().replace(',', '.');
+  if (t === '') return null;
+  var n = Number(t);
+  return isFinite(n) ? n : NaN;
+}
+function ok20(n){ return n >= 0 && n <= 20; }
+function fmt(n){ return (Math.round(n*100)/100).toFixed(2).replace('.', ','); }
+
+var list = document.getElementById('list');
+MATIERES.forEach(function(m){
+  var s = document.createElement('section');
+  s.className = 'subject';
+  s.innerHTML =
+    '<header><h2>'+m.nom+'</h2><span class="coef">coef '+m.coef+'</span></header>'+
+    '<div class="fields">'+
+      '<div class="wide"><label for="'+m.id+'-i1">Notes d’interro</label>'+
+        '<div class="tri">'+
+        '<input id="'+m.id+'-i1" inputmode="decimal" autocomplete="off" placeholder="Note 1" aria-label="Interro 1">'+
+        '<input id="'+m.id+'-i2" inputmode="decimal" autocomplete="off" placeholder="Note 2" aria-label="Interro 2">'+
+        '<input id="'+m.id+'-i3" inputmode="decimal" autocomplete="off" placeholder="Note 3" aria-label="Interro 3">'+
+        '</div><div class="hint">Remplis seulement les notes que tu as (1, 2 ou 3)</div></div>'+
+      '<div><label for="'+m.id+'-d">Devoir</label>'+
+        '<input id="'+m.id+'-d" inputmode="decimal" autocomplete="off" placeholder="/20"></div>'+
+      '<div><label for="'+m.id+'-c">Composition</label>'+
+        '<input id="'+m.id+'-c" inputmode="decimal" autocomplete="off" placeholder="/20"></div>'+
+    '</div>'+
+    '<div class="msg" id="'+m.id+'-m"></div>'+
+    '<div class="result"><span>Moyenne : <strong id="'+m.id+'-r">—</strong></span>'+
+    '<span>× coef = <strong id="'+m.id+'-p">—</strong></span></div>';
+  list.appendChild(s);
+});
+
+function calculer(){
+  var totalPts = 0, totalCoef = 0, faites = 0;
+  RES = {};
+  MATIERES.forEach(function(m){
+    var elsI = [1,2,3].map(function(k){return document.getElementById(m.id+'-i'+k);});
+    var elD = document.getElementById(m.id+'-d');
+    var elC = document.getElementById(m.id+'-c');
+    var msg = document.getElementById(m.id+'-m');
+    var r = document.getElementById(m.id+'-r');
+    var p = document.getElementById(m.id+'-p');
+    elsI.concat([elD,elC]).forEach(function(e){e.classList.remove('err');});
+    msg.textContent = ''; r.textContent = '—'; p.textContent = '—';
+
+    var devoir = lireNombre(elD.value);
+    var compo = lireNombre(elC.value);
+    var erreur = false;
+    var interros = [];
+    elsI.forEach(function(el){
+      var n = lireNombre(el.value);
+      if (n === null) return;
+      if (isNaN(n) || !ok20(n)){ el.classList.add('err'); erreur = true; return; }
+      interros.push(n);
+    });
+    if (devoir !== null && (isNaN(devoir) || !ok20(devoir))){ elD.classList.add('err'); erreur = true; }
+    if (compo !== null && (isNaN(compo) || !ok20(compo))){ elC.classList.add('err'); erreur = true; }
+    if (erreur){ msg.textContent = 'Chaque note doit être un nombre entre 0 et 20.'; return; }
+
+    if (interros.length === 0 || devoir === null || compo === null) return;
+
+    var moyInterros = interros.reduce(function(a,b){return a+b;},0) / interros.length;
+    var moyClasse = (moyInterros + devoir) / 2;
+    var moyMatiere = (moyClasse + compo) / 2;
+    var pts = moyMatiere * m.coef;
+
+    r.textContent = fmt(moyMatiere) + '/20';
+    p.textContent = fmt(pts);
+    totalPts += pts; totalCoef += m.coef; faites++;
+    RES[m.id] = {moyInterros:moyInterros, moy:moyMatiere, pts:pts};
+  });
+
+  var avg = document.getElementById('avg');
+  var verdict = document.getElementById('verdict');
+  var label = document.getElementById('barLabel');
+  if (faites === 0){
+    avg.textContent = '—'; verdict.textContent = ''; label.textContent = 'Moyenne générale';
+  } else {
+    var g = totalPts / totalCoef;
+    avg.textContent = fmt(g) + '/20';
+    verdict.textContent = g >= 10 ? 'Moyenne atteinte ✅' : 'Sous la moyenne ❌';
+    label.textContent = faites === MATIERES.length
+      ? 'Moyenne générale'
+      : 'Moyenne partielle (' + faites + ' matières sur ' + MATIERES.length + ')';
+  }
+  sauver();
+}
+
+function sauver(){
+  try{
+    var data = {};
+    MATIERES.forEach(function(m){
+      data[m.id] = [
+        document.getElementById(m.id+'-i1').value,
+        document.getElementById(m.id+'-i2').value,
+        document.getElementById(m.id+'-i3').value,
+        document.getElementById(m.id+'-d').value,
+        document.getElementById(m.id+'-c').value
+      ];
+    });
+    data._nom = document.getElementById('nom').value;
+    data._classe = document.getElementById('classe').value;
+    localStorage.setItem(KEY, JSON.stringify(data));
+  }catch(e){}
+}
+function charger(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    var data = JSON.parse(raw);
+    document.getElementById('nom').value = data._nom || '';
+    document.getElementById('classe').value = data._classe || '';
+    MATIERES.forEach(function(m){
+      var v = data[m.id];
+      if (!v) return;
+      document.getElementById(m.id+'-i1').value = v[0] || '';
+      document.getElementById(m.id+'-i2').value = v[1] || '';
+      document.getElementById(m.id+'-i3').value = v[2] || '';
+      document.getElementById(m.id+'-d').value = v[3] || '';
+      document.getElementById(m.id+'-c').value = v[4] || '';
+    });
+  }catch(e){}
+}
+
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function remplirFiche(){
+  var nom = document.getElementById('nom').value.trim();
+  var classe = document.getElementById('classe').value.trim();
+  document.getElementById('fi-id').innerHTML = '<strong>Élève :</strong> ' + (nom ? esc(nom) : '………………………') + '<br><strong>Classe :</strong> ' + (classe ? esc(classe) : '………………………');
+  var rows = '', tp = 0, tc = 0, n = 0;
+  MATIERES.forEach(function(m){
+    var i = [1,2,3].map(function(k){return document.getElementById(m.id+'-i'+k).value.trim();}).filter(function(v){return v!=='';}).join(' ; ');
+    var d = document.getElementById(m.id+'-d').value.trim();
+    var c = document.getElementById(m.id+'-c').value.trim();
+    var r = RES[m.id];
+    if (r){ tp += r.pts; tc += m.coef; n++; }
+    rows += '<tr><td>'+m.nom+'</td><td>'+m.coef+'</td><td>'+esc(i||'—')+'</td><td>'+(r?fmt(r.moyInterros):'—')+'</td><td>'+esc(d||'—')+'</td><td>'+esc(c||'—')+'</td><td>'+(r?fmt(r.moy):'—')+'</td><td>'+(r?fmt(r.pts):'—')+'</td></tr>';
+  });
+  document.getElementById('fi-body').innerHTML = rows;
+  document.getElementById('fi-foot').innerHTML = '<tr><td>Total</td><td>'+tc+'</td><td colspan="5"></td><td>'+fmt(tp)+'</td></tr>';
+  var g = tc ? tp/tc : null;
+  document.getElementById('fi-res').innerHTML = '<strong>Moyenne générale : '+(g===null?'—':fmt(g)+'/20')+'</strong>' + (g===null?'':(g>=10?' (moyenne atteinte)':' (sous la moyenne)')) + (n<MATIERES.length ? '<br><small>Moyenne partielle : '+n+' matière(s) sur '+MATIERES.length+'</small>' : '');
+  document.getElementById('fi-date').textContent = 'Fiche éditée le ' + new Date().toLocaleDateString('fr-FR');
+}
+['nom','classe'].forEach(function(id){document.getElementById(id).addEventListener('input', sauver);});
+document.getElementById('print').addEventListener('click', function(){ remplirFiche(); window.print(); });
+window.addEventListener('beforeprint', remplirFiche);
+list.addEventListener('input', calculer);
+document.getElementById('reset').addEventListener('click', function(){
+  if (!confirm('Effacer toutes les notes ?')) return;
+  list.querySelectorAll('input').forEach(function(i){i.value='';});
+  calculer();
+});
+charger();
+calculer();
+if ('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+</script>
+</body>
+  </html>
